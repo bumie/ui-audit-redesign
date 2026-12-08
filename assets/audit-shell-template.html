@@ -314,6 +314,13 @@
       document.querySelectorAll('[data-page]').forEach(sec => {
         sec.classList.toggle('hidden', sec.dataset.page !== page);
       });
+      // Safeguard: hide any .below-ctx-dock that escaped its [data-page] due to unbalanced </div>
+      document.querySelectorAll('.below-ctx-dock').forEach(dock => {
+        const owner = dock.closest('[data-page]');
+        const dockFor = dock.dataset.dockFor;
+        const active = owner ? owner.dataset.page === page : dockFor === page;
+        dock.classList.toggle('hidden', !active);
+      });
       document.querySelectorAll('.page-tab').forEach(tab => {
         const active = tab.dataset.tab === page;
         tab.className = active
