@@ -186,7 +186,7 @@
     </header>
 
     <!-- Pages Container: EVERY page shell must use identical fixed width & height (e.g. w-[1000px] h-[720px] xl:mx-[320px] flex flex-col) -->
-    <!-- Below each .app-shell (outside the window), place a .below-ctx-dock with vertical .ctx-menu-card items linked via data-ctx-target="<card-id>" -->
+    <!-- CRITICAL DOM RULE: Each page's .below-ctx-dock MUST be placed INSIDE its own <section data-page="..."> AND strictly AFTER .app-shell (never outside data-page, never above .app-shell). -->
     <main id="pages-root">
       <!--
       <section data-page="main" data-mode="audit" data-key="main" class="overflow-x-auto pb-4">
@@ -202,7 +202,7 @@
             <div class="flex items-center justify-between mb-3 text-xs">
               <div class="font-semibold text-[var(--foreground,#1E293B)]">本页右键菜单设计</div>
               <div class="flex items-center gap-3">
-                <span class="text-[var(--muted-foreground,#64748B)]">点击下方区域可一键隐藏全部实线</span>
+                <span class="text-[var(--muted-foreground,#64748B)]">点击空白区一键隐藏全部实线；隐藏后点单张卡片可单独显示该卡片实线</span>
                 <button type="button" class="btn-toggle-solid-lines px-2.5 py-1 rounded border border-[#CBD5E1] bg-white text-[#1E293B] font-medium">隐藏全部实线</button>
               </div>
             </div>
@@ -333,13 +333,14 @@
     function drawSolidContextLines() {
       if (!solidSvg) return;
       solidSvg.innerHTML = '';
-      if (!showSolidLines) return;
+      if (!showSolidLines && !highlightedCtxCard) return;
       const pageSec = document.querySelector(`[data-page="${currentPage}"]`);
       if (!pageSec || pageSec.classList.contains('hidden')) return;
 
       const targets = pageSec.querySelectorAll('[data-ctx-target]');
       targets.forEach((src, idx) => {
         const cardId = src.dataset.ctxTarget;
+        if (!showSolidLines && highlightedCtxCard !== cardId) return;
         const card = document.getElementById(cardId);
         if (!card) return;
         const sRect = src.getBoundingClientRect();
@@ -347,7 +348,7 @@
         if (sRect.width === 0 || cRect.width === 0) return;
 
         const color = src.dataset.ctxColor || '#16A34A';
-        const dimmed = highlightedCtxCard && highlightedCtxCard !== cardId;
+        const dimmed = showSolidLines && highlightedCtxCard && highlightedCtxCard !== cardId;
         const opacity = dimmed ? '0.2' : '0.92';
         const sx = sRect.left + sRect.width * 0.5;
         const sy = sRect.bottom;
@@ -555,6 +556,7 @@
         btn.addEventListener('click', e => {
           e.stopPropagation();
           showSolidLines = !showSolidLines;
+          if (showSolidLines) highlightedCtxCard = null;
           document.querySelectorAll('.btn-toggle-solid-lines').forEach(b => {
             b.textContent = showSolidLines ? '隐藏全部实线' : '显示全部实线';
           });
@@ -562,11 +564,24 @@
         });
       });
 
+      document.querySelectorAll('.ctx-menu-card').forEach(card => {
+        card.addEventListener('click', e => {
+          e.stopPropagation();
+          if (!showSolidLines) {
+            highlightedCtxCard = highlightedCtxCard === card.id ? null : card.id;
+          } else {
+            highlightedCtxCard = highlightedCtxCard === card.id ? null : card.id;
+          }
+          drawSolidContextLines();
+        });
+      });
+
       document.querySelectorAll('.below-ctx-dock').forEach(dock => {
         dock.addEventListener('click', e => {
-          if (e.target.closest('.btn-toggle-solid-lines')) return;
-          if (!showSolidLines) return; // Already hidden: further clicks do nothing
+          if (e.target.closest('.btn-toggle-solid-lines') || e.target.closest('.ctx-menu-card')) return;
+          if (!showSolidLines && !highlightedCtxCard) return;
           showSolidLines = false;
+          highlightedCtxCard = null;
           document.querySelectorAll('.btn-toggle-solid-lines').forEach(b => {
             b.textContent = '显示全部实线';
           });
