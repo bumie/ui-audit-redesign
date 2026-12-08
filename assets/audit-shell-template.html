@@ -609,20 +609,32 @@
         });
       });
 
-      document.querySelectorAll('[data-dropdown-toggle]').forEach(trigger => {
+      document.querySelectorAll('[data-dropdown-toggle], .mock-dropdown').forEach(trigger => {
+        if (trigger.dataset.dropdownBound) return;
+        trigger.dataset.dropdownBound = '1';
         trigger.addEventListener('click', e => {
+          if (e.target.closest('.mock-dropdown-menu')) return;
           const menuId = trigger.dataset.dropdownToggle;
-          const menu = document.getElementById(menuId);
+          const menu = trigger.querySelector('.mock-dropdown-menu')
+            || (menuId ? document.getElementById(menuId) : null);
           if (!menu) return;
           const wasHidden = menu.classList.contains('hidden');
           document.querySelectorAll('.mock-dropdown-menu').forEach(m => m.classList.add('hidden'));
           if (wasHidden) menu.classList.remove('hidden');
-          // Do not stopPropagation if trigger also has data-note so user can see callout too
         });
       });
 
       document.querySelectorAll('.mock-dropdown-menu').forEach(menu => {
-        menu.addEventListener('click', e => e.stopPropagation());
+        menu.addEventListener('click', e => {
+          e.stopPropagation();
+          const item = e.target.closest('.mock-dropdown-item');
+          const parentTrigger = menu.closest('.mock-dropdown');
+          if (item && parentTrigger) {
+            const labelEl = parentTrigger.querySelector('[data-dropdown-label]');
+            if (labelEl) labelEl.textContent = item.dataset.value || item.textContent.trim();
+            menu.classList.add('hidden');
+          }
+        });
       });
 
       document.querySelectorAll('[data-context-menu]').forEach(area => {
