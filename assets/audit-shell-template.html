@@ -227,7 +227,7 @@
             <div class="flex items-center justify-between mb-3 text-xs">
               <div class="font-semibold text-[var(--foreground,#1E293B)]">本页右键菜单设计</div>
               <div class="flex items-center gap-3">
-                <span class="text-[var(--muted-foreground,#64748B)]">实线直连对应区域（上方列表行支持鼠标右键真实弹出）</span>
+                <span class="text-[var(--muted-foreground,#64748B)]">实线直连对应区域 · 点击单张卡片可单独显示/隐藏该条实线</span>
                 <button type="button" class="btn-toggle-solid-lines px-2.5 py-1 rounded border border-[#CBD5E1] bg-white text-[#1E293B] font-medium">隐藏全部实线</button>
               </div>
             </div>
@@ -360,18 +360,22 @@
 
     const solidSvg = document.getElementById('solid-ctx-svg');
     let showSolidLines = true;
-    let highlightedCtxCard = null;
+    const cardLineVisible = {};
+
+    function isCardLineVisible(cardId) {
+      return cardId in cardLineVisible ? cardLineVisible[cardId] : showSolidLines;
+    }
 
     function drawSolidContextLines() {
       if (!solidSvg) return;
       solidSvg.innerHTML = '';
-      if (!showSolidLines) return;
       const pageSec = document.querySelector(`[data-page="${currentPage}"]`);
       if (!pageSec || pageSec.classList.contains('hidden')) return;
 
       const targets = pageSec.querySelectorAll('[data-ctx-target]');
       targets.forEach((src, idx) => {
         const cardId = src.dataset.ctxTarget;
+        if (!isCardLineVisible(cardId)) return;
         const card = document.getElementById(cardId);
         if (!card) return;
         const sRect = src.getBoundingClientRect();
@@ -390,7 +394,7 @@
         poly.setAttribute('points', `${sx},${sy} ${sx},${laneY} ${cx},${laneY} ${cx},${cy}`);
         poly.setAttribute('fill', 'none');
         poly.setAttribute('stroke', color);
-        poly.setAttribute('stroke-width', highlightedCtxCard === cardId ? '2.8' : '2');
+        poly.setAttribute('stroke-width', '2');
         poly.setAttribute('opacity', opacity);
 
         const dotTop = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
@@ -586,9 +590,21 @@
         btn.addEventListener('click', e => {
           e.stopPropagation();
           showSolidLines = !showSolidLines;
+          document.querySelectorAll('.ctx-menu-card').forEach(card => {
+            cardLineVisible[card.id] = showSolidLines;
+          });
           document.querySelectorAll('.btn-toggle-solid-lines').forEach(b => {
             b.textContent = showSolidLines ? '隐藏全部实线' : '显示全部实线';
           });
+          drawSolidContextLines();
+        });
+      });
+
+      document.querySelectorAll('.ctx-menu-card').forEach(card => {
+        card.style.cursor = 'pointer';
+        card.addEventListener('click', e => {
+          e.stopPropagation();
+          cardLineVisible[card.id] = !isCardLineVisible(card.id);
           drawSolidContextLines();
         });
       });
