@@ -133,6 +133,31 @@
       color: #1E293B;
     }
     .ctx-menu-row:hover { background: #F1F5F9; }
+    /* Interactive In-Page Dropdown List (Click to Expand Real Options) */
+    .mock-dropdown { position: relative; display: inline-flex; align-items: center; justify-content: space-between; cursor: pointer; }
+    .mock-dropdown-menu {
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 0;
+      min-width: 100%;
+      z-index: 45;
+      background: #FFFFFF;
+      color: #111827;
+      border: 1px solid #CBD5E1;
+      border-radius: 6px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.14);
+      padding: 4px 0;
+      font-size: 12px;
+    }
+    .mock-dropdown-item {
+      padding: 5px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      white-space: nowrap;
+    }
+    .mock-dropdown-item:hover { background: #EEF2FF; color: #1D4ED8; }
     #solid-ctx-svg {
       position: fixed;
       inset: 0;
@@ -596,6 +621,22 @@
         });
       });
 
+      document.querySelectorAll('[data-dropdown-toggle]').forEach(trigger => {
+        trigger.addEventListener('click', e => {
+          const menuId = trigger.dataset.dropdownToggle;
+          const menu = document.getElementById(menuId);
+          if (!menu) return;
+          const wasHidden = menu.classList.contains('hidden');
+          document.querySelectorAll('.mock-dropdown-menu').forEach(m => m.classList.add('hidden'));
+          if (wasHidden) menu.classList.remove('hidden');
+          // Do not stopPropagation if trigger also has data-note so user can see callout too
+        });
+      });
+
+      document.querySelectorAll('.mock-dropdown-menu').forEach(menu => {
+        menu.addEventListener('click', e => e.stopPropagation());
+      });
+
       document.querySelectorAll('[data-context-menu]').forEach(area => {
         area.addEventListener('contextmenu', e => {
           e.preventDefault();
@@ -629,6 +670,7 @@
     callout.addEventListener('click', e => e.stopPropagation());
     document.addEventListener('click', () => {
       hideContextMenu();
+      document.querySelectorAll('.mock-dropdown-menu').forEach(m => m.classList.add('hidden'));
       if (pinnedTarget) hideCalloutNow();
     });
     callout.addEventListener('mouseenter', () => clearTimeout(hideTimer));
