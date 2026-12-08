@@ -146,8 +146,8 @@
 <body class="bg-[var(--background,#F8FAFC)] text-[var(--foreground,#111827)] antialiased m-0 p-4 sm:p-6">
   <div class="max-w-[1680px] mx-auto space-y-5">
 
-    <!-- Fixed Top Bar: Row 1 (Title/Intro Left + Legend Top-Right) | Row 2 (Switch & Page Tabs Left) -->
-    <header class="sticky top-0 z-30 bg-[var(--background,#F8FAFC)]/95 backdrop-blur pb-3 pt-1 border-b border-[var(--card-border,#E2E8F0)] space-y-3">
+    <!-- Normal Scrolling Top Bar (NOT sticky/frozen): Row 1 (Title/Intro Left + Legend Top-Right) | Row 2 (Switch & Page Tabs Left) -->
+    <header class="bg-[var(--background,#F8FAFC)] pb-3 pt-1 border-b border-[var(--card-border,#E2E8F0)] space-y-3">
       <!-- Row 1: Big Product Title & Intro (Left) + 5-Category Audit Legend (Top-Right) -->
       <div class="flex flex-col xl:flex-row xl:items-start justify-between gap-3">
         <div>
@@ -202,7 +202,7 @@
             <div class="flex items-center justify-between mb-3 text-xs">
               <div class="font-semibold text-[var(--foreground,#1E293B)]">本页右键菜单设计</div>
               <div class="flex items-center gap-3">
-                <span class="text-[var(--muted-foreground,#64748B)]">点击菜单卡片可高亮对应实线连接</span>
+                <span class="text-[var(--muted-foreground,#64748B)]">点击下方区域可一键隐藏全部实线</span>
                 <button type="button" class="btn-toggle-solid-lines px-2.5 py-1 rounded border border-[#CBD5E1] bg-white text-[#1E293B] font-medium">隐藏全部实线</button>
               </div>
             </div>
@@ -552,7 +552,8 @@
       });
 
       document.querySelectorAll('.btn-toggle-solid-lines').forEach(btn => {
-        btn.addEventListener('click', () => {
+        btn.addEventListener('click', e => {
+          e.stopPropagation();
           showSolidLines = !showSolidLines;
           document.querySelectorAll('.btn-toggle-solid-lines').forEach(b => {
             b.textContent = showSolidLines ? '隐藏全部实线' : '显示全部实线';
@@ -561,10 +562,14 @@
         });
       });
 
-      document.querySelectorAll('.ctx-menu-card').forEach(card => {
-        card.addEventListener('click', e => {
-          e.stopPropagation();
-          highlightedCtxCard = highlightedCtxCard === card.id ? null : card.id;
+      document.querySelectorAll('.below-ctx-dock').forEach(dock => {
+        dock.addEventListener('click', e => {
+          if (e.target.closest('.btn-toggle-solid-lines')) return;
+          if (!showSolidLines) return; // Already hidden: further clicks do nothing
+          showSolidLines = false;
+          document.querySelectorAll('.btn-toggle-solid-lines').forEach(b => {
+            b.textContent = '显示全部实线';
+          });
           drawSolidContextLines();
         });
       });
