@@ -79,30 +79,92 @@
       pointer-events: none;
       z-index: 49;
     }
+    /* Mock Right-Click Context Menu */
+    #mock-context-menu {
+      position: fixed;
+      z-index: 60;
+      min-width: 180px;
+      background: #FFFFFF;
+      color: #111827;
+      border: 1px solid #CBD5E1;
+      border-radius: 6px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.16);
+      padding: 4px 0;
+      font-size: 12px;
+      font-family: "Microsoft YaHei UI", "Segoe UI", sans-serif;
+    }
+    .ctx-item {
+      padding: 6px 14px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .ctx-item:hover { background: #EEF2FF; color: #1D4ED8; }
+    .ctx-sep { height: 1px; background: #E2E8F0; margin: 4px 0; }
+
+    /* In-Page Solid-Line Connected Right-Click Menu Showcase (Below List) */
+    .inline-ctx-connector {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      padding-left: 28px;
+      margin-top: -2px;
+    }
+    .inline-ctx-stem {
+      width: 2px;
+      height: 14px;
+      background: #334155;
+    }
+    .inline-ctx-card {
+      background: #FFFFFF;
+      color: #111827;
+      border: 1.5px solid #334155;
+      border-radius: 6px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+      padding: 6px 10px;
+      font-size: 11px;
+    }
   </style>
 </head>
 <body class="bg-[var(--background,#F8FAFC)] text-[var(--foreground,#111827)] antialiased m-0 p-4 sm:p-6">
   <div class="max-w-[1680px] mx-auto space-y-5">
 
-    <!-- Header + Page Tabs -->
-    <header class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-[var(--card-border,#E2E8F0)]">
-      <div>
-        <div class="text-xs font-mono uppercase tracking-wider text-[var(--muted-foreground,#64748B)]">{{STAGE_LABEL}}</div>
-        <h1 class="text-2xl font-bold mt-1">{{PROTOTYPE_TITLE}}</h1>
-        <p class="text-sm text-[var(--muted-foreground,#64748B)] mt-1">
-          鼠标<strong>悬停</strong>控件看外侧虚线说明；<strong>单击</strong>普通控件固定卡片，<strong>单击</strong>跳转按钮直接切换页面。
-        </p>
+    <!-- Fixed Top Bar: Row 1 (Title/Intro Left + Legend Top-Right) | Row 2 (Switch & Page Tabs Left) -->
+    <header class="sticky top-0 z-30 bg-[var(--background,#F8FAFC)]/95 backdrop-blur pb-3 pt-1 border-b border-[var(--card-border,#E2E8F0)] space-y-3">
+      <!-- Row 1: Big Product Title & Intro (Left) + 5-Category Audit Legend (Top-Right) -->
+      <div class="flex flex-col xl:flex-row xl:items-start justify-between gap-3">
+        <div>
+          <div class="flex items-center gap-2">
+            <span id="mode-subtitle" class="text-xs font-mono uppercase tracking-wider text-[var(--muted-foreground,#64748B)]">{{STAGE_LABEL}}</span>
+            <span class="px-2 py-0.5 rounded bg-slate-200/80 text-slate-700 text-[11px] font-mono font-semibold">{{VERSION}}</span>
+          </div>
+          <h1 class="text-2xl font-bold mt-0.5 text-[var(--foreground,#111827)]">{{PROTOTYPE_TITLE}}</h1>
+          <p class="text-sm text-[var(--muted-foreground,#64748B)] mt-0.5">
+            {{PRODUCT_INTRO}}（悬停控件看外侧虚线说明 · 单击固定卡片 · 列表行支持<strong>鼠标右键</strong>预览右键菜单）
+          </p>
+        </div>
+
+        <!-- Top-Right: Fixed 5-Category Audit Legend (Aligned with Title Row) -->
+        <div id="audit-legend" class="flex flex-wrap items-center gap-1.5 text-xs xl:justify-end shrink-0 pt-1">
+          <span class="px-2.5 py-1 rounded-full border tag-keep font-medium">绿框 · 必须保留</span>
+          <span class="px-2.5 py-1 rounded-full border tag-delete font-medium">红虚线 · 建议删除</span>
+          <span class="px-2.5 py-1 rounded-full border tag-modify font-medium">橙框 · 建议修改</span>
+          <span class="px-2.5 py-1 rounded-full border tag-move font-medium">蓝框 · 收进设置页</span>
+          <span class="px-2.5 py-1 rounded-full border tag-add font-medium">紫框 · 新增补充</span>
+        </div>
       </div>
-      <div class="flex flex-wrap items-center gap-3">
-        <!-- Prominent Mode-Switch Button: Current Audit <-> Proposed Redesign -->
+
+      <!-- Row 2: Top-Left Mode Switch & Page Tabs Only -->
+      <div class="flex flex-wrap items-center gap-2.5 pt-2 border-t border-[var(--card-border,#E2E8F0)]">
         <button id="btn-toggle-redesign" type="button" class="px-4 py-2 rounded-lg text-xs font-bold bg-[#7C3AED] hover:bg-[#6D28D9] text-white shadow-md transition-colors">
           查看改版后的样式
         </button>
         <div id="page-tabs" class="flex flex-wrap items-center gap-2">
           <!-- Example Tabs:
-          <button data-tab="main" data-mode="audit" class="page-tab px-4 py-2 rounded-lg text-xs font-semibold border border-[#005EFD] bg-[#005EFD] text-white">原版：主页面</button>
-          <button data-tab="redesign-main" data-mode="redesign" class="page-tab hidden px-4 py-2 rounded-lg text-xs font-semibold border border-[#005EFD] bg-[#005EFD] text-white">改版后：主页面</button>
-          <button data-tab="redesign-settings" data-mode="redesign" class="page-tab hidden px-4 py-2 rounded-lg text-xs font-semibold border border-[#CBD5E1] bg-white text-[#1E293B]">改版后：设置页</button>
+          <button data-tab="main" data-mode="audit" class="page-tab px-3.5 py-2 rounded-lg text-xs font-semibold border border-[#005EFD] bg-[#005EFD] text-white">原版：主页面</button>
+          <button data-tab="redesign-main" data-mode="redesign" class="page-tab hidden px-3.5 py-2 rounded-lg text-xs font-semibold border border-[#005EFD] bg-[#005EFD] text-white">改版后：主页面</button>
           -->
         </div>
       </div>
@@ -111,10 +173,19 @@
     <!-- Pages Container: EVERY page shell must use identical fixed width & height (e.g. w-[1000px] h-[720px] xl:mx-[320px] flex flex-col) -->
     <main id="pages-root">
       <!--
-      <section data-page="main" class="overflow-x-auto pb-4">
+      <section data-page="main" data-mode="audit" data-key="main" class="overflow-x-auto pb-4">
         <div class="flex justify-center items-start">
           <div class="app-shell w-[1000px] h-[720px] shrink-0 xl:mx-[320px] select-none flex flex-col">
             ...
+            In-page list with right-click popup + solid-line card directly below the list:
+            <div data-context-menu="main-list-menu" class="..."> ...list rows... </div>
+            <div class="inline-ctx-connector">
+              <div class="inline-ctx-stem"></div>
+              <div class="inline-ctx-card">
+                <span class="font-semibold">右键菜单：</span>
+                <span data-note="ctx-item-1" class="audit-target ...">...</span>
+              </div>
+            </div>
           </div>
         </div>
       </section>
@@ -147,9 +218,14 @@
     </div>
   </aside>
 
+  <!-- Interactive Right-Click Context Menu Preview -->
+  <div id="mock-context-menu" class="hidden" role="menu"></div>
+
   <script>
     // Populate NOTES with { [noteId]: { kind: 'keep'|'delete'|'modify'|'move'|'add', where, title, reason, suggestion } }
     const NOTES = {};
+    // Populate CONTEXT_MENUS with { [menuId]: [ { label, noteId } | { separator: true } ] }
+    const CONTEXT_MENUS = {};
 
     const KIND_META = {
       keep:   { label: '必须保留',       cls: 'tag-keep',   color: '#16A34A' },
@@ -330,21 +406,68 @@
       }, 150);
     }
 
+    const contextMenuEl = document.getElementById('mock-context-menu');
+
+    function hideContextMenu() {
+      if (contextMenuEl) contextMenuEl.classList.add('hidden');
+    }
+
+    function showContextMenu(menuId, clientX, clientY) {
+      const items = CONTEXT_MENUS[menuId];
+      if (!items || !items.length || !contextMenuEl) return;
+      contextMenuEl.innerHTML = items.map(entry => {
+        if (entry.separator) return '<div class="ctx-sep"></div>';
+        const noteAttr = entry.noteId ? `data-note="${entry.noteId}"` : '';
+        return `<div class="ctx-item" ${noteAttr}><span>${entry.label}</span>${entry.hint ? `<span class="text-[10px] text-slate-400">${entry.hint}</span>` : ''}</div>`;
+      }).join('');
+
+      contextMenuEl.classList.remove('hidden');
+      const vw = window.innerWidth, vh = window.innerHeight;
+      const mw = contextMenuEl.offsetWidth || 190, mh = contextMenuEl.offsetHeight || 160;
+      contextMenuEl.style.left = Math.min(clientX, vw - mw - 10) + 'px';
+      contextMenuEl.style.top = Math.min(clientY, vh - mh - 10) + 'px';
+
+      contextMenuEl.querySelectorAll('[data-note]').forEach(el => {
+        el.addEventListener('mouseenter', () => {
+          if (!pinnedTarget) showCallout(el, false);
+        });
+        el.addEventListener('mouseleave', scheduleHideCallout);
+        el.addEventListener('click', e => {
+          e.stopPropagation();
+          pinnedTarget = el;
+          showCallout(el, true);
+        });
+      });
+    }
+
     function bindInteractions() {
       if (toggleRedesignBtn) {
         toggleRedesignBtn.addEventListener('click', () => {
+          hideContextMenu();
           switchMode(currentMode === 'audit' ? 'redesign' : 'audit');
         });
       }
 
       document.querySelectorAll('.page-tab').forEach(tab => {
-        tab.addEventListener('click', () => switchPage(tab.dataset.tab));
+        tab.addEventListener('click', () => {
+          hideContextMenu();
+          switchPage(tab.dataset.tab);
+        });
       });
 
       document.querySelectorAll('[data-goto]').forEach(nav => {
         nav.addEventListener('click', e => {
           e.stopPropagation();
+          hideContextMenu();
           switchPage(nav.dataset.goto);
+        });
+      });
+
+      document.querySelectorAll('[data-context-menu]').forEach(area => {
+        area.addEventListener('contextmenu', e => {
+          e.preventDefault();
+          e.stopPropagation();
+          showContextMenu(area.dataset.contextMenu, e.clientX, e.clientY);
         });
       });
 
@@ -372,6 +495,7 @@
     });
     callout.addEventListener('click', e => e.stopPropagation());
     document.addEventListener('click', () => {
+      hideContextMenu();
       if (pinnedTarget) hideCalloutNow();
     });
     callout.addEventListener('mouseenter', () => clearTimeout(hideTimer));
