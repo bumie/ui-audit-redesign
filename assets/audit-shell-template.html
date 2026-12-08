@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{PROTOTYPE_TITLE}}</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    /* 5-Category Audit Pill & Badge Colors */
+    .tag-keep   { background-color: rgba(22, 163, 74, 0.12);  color: #15803D; border-color: rgba(22, 163, 74, 0.35); }
+    .tag-delete { background-color: rgba(220, 38, 38, 0.12);  color: #B91C1C; border-color: rgba(220, 38, 38, 0.35); }
+    .tag-modify { background-color: rgba(217, 119, 6, 0.14);  color: #B45309; border-color: rgba(217, 119, 6, 0.38); }
+    .tag-move   { background-color: rgba(37, 99, 235, 0.12);  color: #1D4ED8; border-color: rgba(37, 99, 235, 0.35); }
+    .tag-add    { background-color: rgba(147, 51, 234, 0.12); color: #7E22CE; border-color: rgba(147, 51, 234, 0.35); }
+
+    .audit-target { position: relative; cursor: pointer; }
+    .audit-keep   { outline: 2px solid #16A34A; outline-offset: 1px; }
+    .audit-delete { outline: 2px dashed #DC2626; outline-offset: 1px; }
+    .audit-modify { outline: 2px solid #D97706; outline-offset: 1px; }
+    .audit-move   { outline: 2px solid #2563EB; outline-offset: 1px; }
+    .audit-add    { outline: 2px solid #9333EA; outline-offset: 1px; }
+
+    .badge-pill {
+      position: absolute;
+      top: -8px;
+      right: -6px;
+      font-size: 10px;
+      line-height: 14px;
+      padding: 0 5px;
+      border-radius: 9999px;
+      font-weight: 700;
+      color: #FFFFFF;
+      pointer-events: none;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+      z-index: 2;
+    }
+    .badge-keep   { background: #16A34A; }
+    .badge-delete { background: #DC2626; }
+    .badge-modify { background: #D97706; }
+    .badge-move   { background: #2563EB; }
+    .badge-add    { background: #9333EA; }
+
+    /* Consistent Desktop/App Window Shell (same fixed dimensions on every page) */
+    .app-shell {
+      background: #F2F2F4;
+      color: #1E2E3C;
+      border: 1px solid #C8C8CE;
+      border-radius: 10px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+      font-family: "Microsoft YaHei UI", "Segoe UI", sans-serif;
+    }
+    .app-titlebar {
+      background: #FFFFFF;
+      border-bottom: 1px solid #E2E3E7;
+      border-radius: 10px 10px 0 0;
+    }
+
+    /* Opaque Floating Callout Card in Outer Blank Margin */
+    #hover-callout {
+      position: fixed;
+      z-index: 50;
+      width: 300px;
+      max-width: calc(100vw - 24px);
+      background: var(--card, #FFFFFF);
+      color: var(--foreground, #111827);
+      border: 2px dashed #2563EB;
+      border-radius: 10px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18);
+      pointer-events: auto;
+      opacity: 0;
+      transition: opacity 0.14s ease;
+    }
+    #hover-callout.visible { opacity: 1; }
+    #callout-svg {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 49;
+    }
+  </style>
+</head>
+<body class="bg-[var(--background,#F8FAFC)] text-[var(--foreground,#111827)] antialiased m-0 p-4 sm:p-6">
+  <div class="max-w-[1680px] mx-auto space-y-5">
+
+    <!-- Header + Page Tabs -->
+    <header class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-[var(--card-border,#E2E8F0)]">
+      <div>
+        <div class="text-xs font-mono uppercase tracking-wider text-[var(--muted-foreground,#64748B)]">{{STAGE_LABEL}}</div>
+        <h1 class="text-2xl font-bold mt-1">{{PROTOTYPE_TITLE}}</h1>
+        <p class="text-sm text-[var(--muted-foreground,#64748B)] mt-1">
+          鼠标<strong>悬停</strong>控件看外侧虚线说明；<strong>单击</strong>普通控件固定卡片，<strong>单击</strong>跳转按钮直接切换页面。
+        </p>
+      </div>
+      <div class="flex flex-wrap items-center gap-3">
+        <!-- Prominent Mode-Switch Button: Current Audit <-> Proposed Redesign -->
+        <button id="btn-toggle-redesign" type="button" class="px-4 py-2 rounded-lg text-xs font-bold bg-[#7C3AED] hover:bg-[#6D28D9] text-white shadow-md transition-colors">
+          查看改版后的样式
+        </button>
+        <div id="page-tabs" class="flex flex-wrap items-center gap-2">
+          <!-- Example Tabs:
+          <button data-tab="main" data-mode="audit" class="page-tab px-4 py-2 rounded-lg text-xs font-semibold border border-[#005EFD] bg-[#005EFD] text-white">原版：主页面</button>
+          <button data-tab="redesign-main" data-mode="redesign" class="page-tab hidden px-4 py-2 rounded-lg text-xs font-semibold border border-[#005EFD] bg-[#005EFD] text-white">改版后：主页面</button>
+          <button data-tab="redesign-settings" data-mode="redesign" class="page-tab hidden px-4 py-2 rounded-lg text-xs font-semibold border border-[#CBD5E1] bg-white text-[#1E293B]">改版后：设置页</button>
+          -->
+        </div>
+      </div>
+    </header>
+
+    <!-- Pages Container: EVERY page shell must use identical fixed width & height (e.g. w-[1000px] h-[720px] xl:mx-[320px] flex flex-col) -->
+    <main id="pages-root">
+      <!--
+      <section data-page="main" class="overflow-x-auto pb-4">
+        <div class="flex justify-center items-start">
+          <div class="app-shell w-[1000px] h-[720px] shrink-0 xl:mx-[320px] select-none flex flex-col">
+            ...
+          </div>
+        </div>
+      </section>
+      -->
+    </main>
+
+  </div>
+
+  <!-- Dashed SVG Connector + Opaque Callout Card -->
+  <svg id="callout-svg" aria-hidden="true">
+    <polyline id="callout-line" points="" fill="none" stroke="#2563EB" stroke-width="2" stroke-dasharray="6 4" visibility="hidden" />
+    <circle id="callout-dot" cx="0" cy="0" r="4.5" fill="#2563EB" visibility="hidden" />
+  </svg>
+  <aside id="hover-callout" class="p-3.5 text-xs space-y-2 hidden" role="tooltip">
+    <div class="flex items-start justify-between gap-2">
+      <div id="hc-title" class="font-semibold text-sm leading-snug"></div>
+      <div class="flex items-center gap-1 shrink-0">
+        <span id="hc-pin" class="hidden px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px] font-medium">已固定</span>
+        <button id="hc-close" type="button" class="hidden w-5 h-5 rounded hover:bg-slate-100 text-slate-500 font-bold leading-none" title="取消固定">×</button>
+      </div>
+    </div>
+    <div class="flex items-center justify-between gap-2">
+      <span id="hc-badge" class="px-2 py-0.5 rounded-full border font-medium"></span>
+      <span id="hc-where" class="text-[11px] text-[var(--muted-foreground,#64748B)]"></span>
+    </div>
+    <p id="hc-reason" class="leading-relaxed"></p>
+    <div class="pt-1.5 border-t border-dashed border-[var(--card-border,#E2E8F0)]">
+      <span class="font-semibold text-[var(--muted-foreground,#64748B)]">处置建议：</span>
+      <span id="hc-suggestion"></span>
+    </div>
+  </aside>
+
+  <script>
+    // Populate NOTES with { [noteId]: { kind: 'keep'|'delete'|'modify'|'move'|'add', where, title, reason, suggestion } }
+    const NOTES = {};
+
+    const KIND_META = {
+      keep:   { label: '必须保留',       cls: 'tag-keep',   color: '#16A34A' },
+      delete: { label: '建议删除',       cls: 'tag-delete', color: '#DC2626' },
+      modify: { label: '建议修改',       cls: 'tag-modify', color: '#D97706' },
+      move:   { label: '收进其他页面',   cls: 'tag-move',   color: '#2563EB' },
+      add:    { label: '建议新增补充',   cls: 'tag-add',    color: '#9333EA' }
+    };
+
+    const callout = document.getElementById('hover-callout');
+    const calloutLine = document.getElementById('callout-line');
+    const calloutDot = document.getElementById('callout-dot');
+    const hcPin = document.getElementById('hc-pin');
+    const hcClose = document.getElementById('hc-close');
+
+    let currentMode = 'audit';
+    let currentPage = 'main';
+    let hideTimer = null;
+    let activeTarget = null;
+    let pinnedTarget = null;
+
+    const toggleRedesignBtn = document.getElementById('btn-toggle-redesign');
+
+    function switchMode(mode) {
+      const prevEl = document.querySelector(`[data-page="${currentPage}"]`);
+      const prevKey = prevEl?.dataset.key;
+      const modePages = Array.from(document.querySelectorAll(`[data-page][data-mode="${mode}"]`));
+      const prevModePages = Array.from(document.querySelectorAll(`[data-page][data-mode="${currentMode}"]`));
+      const prevIndex = prevEl ? prevModePages.indexOf(prevEl) : 0;
+
+      currentMode = mode;
+      const isRedesign = mode === 'redesign';
+      if (toggleRedesignBtn) {
+        toggleRedesignBtn.textContent = isRedesign ? '返回原版样式' : '查看改版后的样式';
+        toggleRedesignBtn.className = isRedesign
+          ? 'px-4 py-2 rounded-lg text-xs font-bold bg-[#1E293B] hover:bg-[#0F172A] text-white shadow-md transition-colors'
+          : 'px-4 py-2 rounded-lg text-xs font-bold bg-[#7C3AED] hover:bg-[#6D28D9] text-white shadow-md transition-colors';
+      }
+      document.querySelectorAll('.page-tab[data-mode]').forEach(tab => {
+        tab.classList.toggle('hidden', tab.dataset.mode !== mode);
+      });
+
+      // Stay on the corresponding page (by data-key first, then same index, then first page)
+      const matchedByKey = prevKey
+        ? modePages.find(p => p.dataset.key === prevKey)
+        : null;
+      const matchedByIndex = modePages[Math.min(Math.max(0, prevIndex), Math.max(0, modePages.length - 1))];
+      const targetPage = (matchedByKey || matchedByIndex)?.dataset.page || currentPage;
+      switchPage(targetPage);
+    }
+
+    function switchPage(page) {
+      hideCalloutNow();
+      currentPage = page;
+      document.querySelectorAll('[data-page]').forEach(sec => {
+        sec.classList.toggle('hidden', sec.dataset.page !== page);
+      });
+      document.querySelectorAll('.page-tab').forEach(tab => {
+        const active = tab.dataset.tab === page;
+        tab.className = active
+          ? 'page-tab px-4 py-2 rounded-lg text-xs font-semibold border border-[#005EFD] bg-[#005EFD] text-white shadow-sm'
+          : 'page-tab px-4 py-2 rounded-lg text-xs font-semibold border border-[#CBD5E1] bg-white text-[#1E293B]';
+        if (tab.dataset.mode && tab.dataset.mode !== currentMode) {
+          tab.classList.add('hidden');
+        }
+      });
+    }
+
+    function currentShell() {
+      const pageSec = document.querySelector(`[data-page="${currentPage}"]`);
+      return pageSec ? pageSec.querySelector('.app-shell') : null;
+    }
+
+    function showCallout(el, isPinned = false) {
+      const item = NOTES[el.dataset.note];
+      const shell = currentShell();
+      if (!item || !shell) return;
+
+      clearTimeout(hideTimer);
+      activeTarget = el;
+
+      const meta = KIND_META[item.kind] || KIND_META.keep;
+      document.getElementById('hc-title').textContent = item.title;
+      const badgeEl = document.getElementById('hc-badge');
+      badgeEl.textContent = meta.label;
+      badgeEl.className = 'px-2 py-0.5 rounded-full border font-medium ' + meta.cls;
+      document.getElementById('hc-where').textContent = item.where || '';
+      document.getElementById('hc-reason').textContent = item.reason;
+      document.getElementById('hc-suggestion').textContent = item.suggestion;
+
+      hcPin.classList.toggle('hidden', !isPinned);
+      hcClose.classList.toggle('hidden', !isPinned);
+
+      callout.style.borderColor = meta.color;
+      calloutLine.setAttribute('stroke', meta.color);
+      calloutDot.setAttribute('fill', meta.color);
+
+      callout.classList.remove('hidden');
+      const rect = el.getBoundingClientRect();
+      const shellRect = shell.getBoundingClientRect();
+      const cw = callout.offsetWidth || 300;
+      const ch = callout.offsetHeight || 180;
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const marginGap = 24;
+
+      const elCenterX = rect.left + rect.width / 2;
+      const shellCenterX = shellRect.left + shellRect.width / 2;
+      const preferLeft = elCenterX < shellCenterX;
+
+      const leftSpace = shellRect.left - 12;
+      const rightSpace = vw - shellRect.right - 12;
+
+      let side = null;
+      if (preferLeft && leftSpace >= cw + marginGap) side = 'left';
+      else if (!preferLeft && rightSpace >= cw + marginGap) side = 'right';
+      else if (rightSpace >= cw + marginGap) side = 'right';
+      else if (leftSpace >= cw + marginGap) side = 'left';
+
+      let left, top, anchorX, anchorY, boxEdgeX, boxEdgeY;
+
+      if (side === 'left' || side === 'right') {
+        const isLeft = side === 'left';
+        left = isLeft ? shellRect.left - cw - marginGap : shellRect.right + marginGap;
+        top = Math.max(12, Math.min(vh - ch - 12, rect.top + rect.height / 2 - ch / 2));
+
+        const elCenterY = rect.top + rect.height / 2;
+        const shellCenterY = shellRect.top + shellRect.height / 2;
+        const exitTop = elCenterY < shellCenterY;
+        const gapOffset = 10;
+
+        anchorX = elCenterX;
+        anchorY = exitTop ? rect.top : rect.bottom;
+        const laneY = exitTop ? rect.top - gapOffset : rect.bottom + gapOffset;
+        const outerX = isLeft ? shellRect.left - marginGap / 2 : shellRect.right + marginGap / 2;
+        boxEdgeX = isLeft ? left + cw : left;
+        boxEdgeY = Math.max(top + 20, Math.min(top + ch - 20, laneY));
+
+        calloutLine.setAttribute(
+          'points',
+          `${anchorX},${anchorY} ${anchorX},${laneY} ${outerX},${laneY} ${outerX},${boxEdgeY} ${boxEdgeX},${boxEdgeY}`
+        );
+      } else {
+        left = Math.max(12, Math.min(vw - cw - 12, elCenterX - cw / 2));
+        top = Math.min(vh - ch - 12, shellRect.bottom + 18);
+        anchorX = elCenterX;
+        anchorY = rect.bottom;
+        boxEdgeX = left + cw / 2;
+        boxEdgeY = top;
+        calloutLine.setAttribute('points', `${anchorX},${anchorY} ${boxEdgeX},${boxEdgeY}`);
+      }
+
+      callout.style.left = left + 'px';
+      callout.style.top = top + 'px';
+      callout.classList.add('visible');
+
+      calloutLine.setAttribute('visibility', 'visible');
+      calloutDot.setAttribute('cx', anchorX);
+      calloutDot.setAttribute('cy', anchorY);
+      calloutDot.setAttribute('visibility', 'visible');
+    }
+
+    function hideCalloutNow() {
+      clearTimeout(hideTimer);
+      callout.classList.remove('visible');
+      callout.classList.add('hidden');
+      calloutLine.setAttribute('visibility', 'hidden');
+      calloutDot.setAttribute('visibility', 'hidden');
+      activeTarget = null;
+      pinnedTarget = null;
+    }
+
+    function scheduleHideCallout() {
+      if (pinnedTarget) return;
+      clearTimeout(hideTimer);
+      hideTimer = setTimeout(() => {
+        if (!pinnedTarget) hideCalloutNow();
+      }, 150);
+    }
+
+    function bindInteractions() {
+      if (toggleRedesignBtn) {
+        toggleRedesignBtn.addEventListener('click', () => {
+          switchMode(currentMode === 'audit' ? 'redesign' : 'audit');
+        });
+      }
+
+      document.querySelectorAll('.page-tab').forEach(tab => {
+        tab.addEventListener('click', () => switchPage(tab.dataset.tab));
+      });
+
+      document.querySelectorAll('[data-goto]').forEach(nav => {
+        nav.addEventListener('click', e => {
+          e.stopPropagation();
+          switchPage(nav.dataset.goto);
+        });
+      });
+
+      document.querySelectorAll('[data-note]').forEach(el => {
+        el.addEventListener('mouseenter', () => {
+          if (!pinnedTarget) showCallout(el, false);
+        });
+        el.addEventListener('mouseleave', scheduleHideCallout);
+        if (el.hasAttribute('data-goto')) return;
+        el.addEventListener('click', e => {
+          e.stopPropagation();
+          if (pinnedTarget === el) {
+            hideCalloutNow();
+          } else {
+            pinnedTarget = el;
+            showCallout(el, true);
+          }
+        });
+      });
+    }
+
+    hcClose.addEventListener('click', e => {
+      e.stopPropagation();
+      hideCalloutNow();
+    });
+    callout.addEventListener('click', e => e.stopPropagation());
+    document.addEventListener('click', () => {
+      if (pinnedTarget) hideCalloutNow();
+    });
+    callout.addEventListener('mouseenter', () => clearTimeout(hideTimer));
+    callout.addEventListener('mouseleave', scheduleHideCallout);
+    window.addEventListener('scroll', () => {
+      const target = pinnedTarget || activeTarget;
+      if (target) showCallout(target, !!pinnedTarget);
+    }, { passive: true });
+    window.addEventListener('resize', () => {
+      const target = pinnedTarget || activeTarget;
+      if (target) showCallout(target, !!pinnedTarget);
+    });
+
+    bindInteractions();
+  </script>
+</body>
+</html>
