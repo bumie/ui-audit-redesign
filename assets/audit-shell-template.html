@@ -104,27 +104,42 @@
     .ctx-item:hover { background: #EEF2FF; color: #1D4ED8; }
     .ctx-sep { height: 1px; background: #E2E8F0; margin: 4px 0; }
 
-    /* In-Page Solid-Line Connected Right-Click Menu Showcase (Below List) */
-    .inline-ctx-connector {
-      display: flex;
-      flex-direction: column;
-      align-items: flex-start;
-      padding-left: 28px;
-      margin-top: -2px;
+    /* Below-Window Right-Click Menu Showcase Dock (Outside .app-shell, Solid-Line Connected) */
+    .below-ctx-dock {
+      width: 1000px;
+      margin: 14px auto 0 auto;
+      background: var(--card, #F8FAFC);
+      border: 1px solid var(--card-border, #E2E8F0);
+      border-radius: 12px;
+      padding: 14px 16px;
     }
-    .inline-ctx-stem {
-      width: 2px;
-      height: 14px;
-      background: #334155;
-    }
-    .inline-ctx-card {
+    .ctx-menu-card {
+      width: 210px;
       background: #FFFFFF;
       color: #111827;
       border: 1.5px solid #334155;
-      border-radius: 6px;
+      border-radius: 8px;
       box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
-      padding: 6px 10px;
-      font-size: 11px;
+      padding: 10px 12px;
+      font-size: 12px;
+      font-family: "Microsoft YaHei UI", "Segoe UI", sans-serif;
+    }
+    .ctx-menu-row {
+      padding: 4px 6px;
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: #1E293B;
+    }
+    .ctx-menu-row:hover { background: #F1F5F9; }
+    #solid-ctx-svg {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 35;
     }
   </style>
 </head>
@@ -171,19 +186,32 @@
     </header>
 
     <!-- Pages Container: EVERY page shell must use identical fixed width & height (e.g. w-[1000px] h-[720px] xl:mx-[320px] flex flex-col) -->
+    <!-- Below each .app-shell (outside the window), place a .below-ctx-dock with vertical .ctx-menu-card items linked via data-ctx-target="<card-id>" -->
     <main id="pages-root">
       <!--
       <section data-page="main" data-mode="audit" data-key="main" class="overflow-x-auto pb-4">
-        <div class="flex justify-center items-start">
+        <div class="flex flex-col items-center">
           <div class="app-shell w-[1000px] h-[720px] shrink-0 xl:mx-[320px] select-none flex flex-col">
             ...
-            In-page list with right-click popup + solid-line card directly below the list:
-            <div data-context-menu="main-list-menu" class="..."> ...list rows... </div>
-            <div class="inline-ctx-connector">
-              <div class="inline-ctx-stem"></div>
-              <div class="inline-ctx-card">
-                <span class="font-semibold">右键菜单：</span>
-                <span data-note="ctx-item-1" class="audit-target ...">...</span>
+            <div data-ctx-target="ctx-card-list" data-ctx-color="#16A34A" data-context-menu="main-list-menu" class="...">
+              ...list rows...
+            </div>
+          </div>
+
+          <div class="below-ctx-dock">
+            <div class="flex items-center justify-between mb-3 text-xs">
+              <div class="font-semibold text-[var(--foreground,#1E293B)]">本页右键菜单设计</div>
+              <div class="flex items-center gap-3">
+                <span class="text-[var(--muted-foreground,#64748B)]">点击菜单卡片可高亮对应实线连接</span>
+                <button type="button" class="btn-toggle-solid-lines px-2.5 py-1 rounded border border-[#CBD5E1] bg-white text-[#1E293B] font-medium">隐藏全部实线</button>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-start gap-4">
+              <div id="ctx-card-list" class="ctx-menu-card" style="border-color:#16A34A;">
+                <div class="font-bold text-xs mb-0.5">列表右键菜单</div>
+                <div class="text-[11px] text-[#64748B] mb-2 pb-1.5 border-b border-[#E2E8F0]">触发：列表任意行</div>
+                <div class="ctx-menu-row"><span>查看详情</span></div>
+                <div class="ctx-menu-row"><span>复制链接</span></div>
               </div>
             </div>
           </div>
@@ -193,6 +221,9 @@
     </main>
 
   </div>
+
+  <!-- Solid Orthogonal SVG Connectors (Window Target -> Below-Window Right-Click Cards) -->
+  <svg id="solid-ctx-svg" aria-hidden="true"></svg>
 
   <!-- Dashed SVG Connector + Opaque Callout Card -->
   <svg id="callout-svg" aria-hidden="true">
@@ -291,6 +322,63 @@
         if (tab.dataset.mode && tab.dataset.mode !== currentMode) {
           tab.classList.add('hidden');
         }
+      });
+      requestAnimationFrame(drawSolidContextLines);
+    }
+
+    const solidSvg = document.getElementById('solid-ctx-svg');
+    let showSolidLines = true;
+    let highlightedCtxCard = null;
+
+    function drawSolidContextLines() {
+      if (!solidSvg) return;
+      solidSvg.innerHTML = '';
+      if (!showSolidLines) return;
+      const pageSec = document.querySelector(`[data-page="${currentPage}"]`);
+      if (!pageSec || pageSec.classList.contains('hidden')) return;
+
+      const targets = pageSec.querySelectorAll('[data-ctx-target]');
+      targets.forEach((src, idx) => {
+        const cardId = src.dataset.ctxTarget;
+        const card = document.getElementById(cardId);
+        if (!card) return;
+        const sRect = src.getBoundingClientRect();
+        const cRect = card.getBoundingClientRect();
+        if (sRect.width === 0 || cRect.width === 0) return;
+
+        const color = src.dataset.ctxColor || '#16A34A';
+        const dimmed = highlightedCtxCard && highlightedCtxCard !== cardId;
+        const opacity = dimmed ? '0.2' : '0.92';
+        const sx = sRect.left + sRect.width * 0.5;
+        const sy = sRect.bottom;
+        const cx = cRect.left + cRect.width * 0.5;
+        const cy = cRect.top;
+        const laneY = Math.min(cy - 12, sy + 24 + idx * 8);
+
+        const poly = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
+        poly.setAttribute('points', `${sx},${sy} ${sx},${laneY} ${cx},${laneY} ${cx},${cy}`);
+        poly.setAttribute('fill', 'none');
+        poly.setAttribute('stroke', color);
+        poly.setAttribute('stroke-width', highlightedCtxCard === cardId ? '2.8' : '2');
+        poly.setAttribute('opacity', opacity);
+
+        const dotTop = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        dotTop.setAttribute('cx', sx);
+        dotTop.setAttribute('cy', sy);
+        dotTop.setAttribute('r', '4');
+        dotTop.setAttribute('fill', color);
+        dotTop.setAttribute('opacity', opacity);
+
+        const dotBot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        dotBot.setAttribute('cx', cx);
+        dotBot.setAttribute('cy', cy);
+        dotBot.setAttribute('r', '4');
+        dotBot.setAttribute('fill', color);
+        dotBot.setAttribute('opacity', opacity);
+
+        solidSvg.appendChild(poly);
+        solidSvg.appendChild(dotTop);
+        solidSvg.appendChild(dotBot);
       });
     }
 
@@ -463,6 +551,24 @@
         });
       });
 
+      document.querySelectorAll('.btn-toggle-solid-lines').forEach(btn => {
+        btn.addEventListener('click', () => {
+          showSolidLines = !showSolidLines;
+          document.querySelectorAll('.btn-toggle-solid-lines').forEach(b => {
+            b.textContent = showSolidLines ? '隐藏全部实线' : '显示全部实线';
+          });
+          drawSolidContextLines();
+        });
+      });
+
+      document.querySelectorAll('.ctx-menu-card').forEach(card => {
+        card.addEventListener('click', e => {
+          e.stopPropagation();
+          highlightedCtxCard = highlightedCtxCard === card.id ? null : card.id;
+          drawSolidContextLines();
+        });
+      });
+
       document.querySelectorAll('[data-context-menu]').forEach(area => {
         area.addEventListener('contextmenu', e => {
           e.preventDefault();
@@ -503,13 +609,16 @@
     window.addEventListener('scroll', () => {
       const target = pinnedTarget || activeTarget;
       if (target) showCallout(target, !!pinnedTarget);
+      drawSolidContextLines();
     }, { passive: true });
     window.addEventListener('resize', () => {
       const target = pinnedTarget || activeTarget;
       if (target) showCallout(target, !!pinnedTarget);
+      drawSolidContextLines();
     });
 
     bindInteractions();
+    drawSolidContextLines();
   </script>
 </body>
 </html>
