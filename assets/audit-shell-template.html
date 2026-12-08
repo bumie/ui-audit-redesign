@@ -232,11 +232,11 @@
               </div>
             </div>
             <div class="flex flex-wrap items-start gap-4">
-              <div id="ctx-card-list" class="ctx-menu-card" style="border-color:#16A34A;">
-                <div class="font-bold text-xs mb-0.5">列表右键菜单</div>
-                <div class="text-[11px] text-[#64748B] mb-2 pb-1.5 border-b border-[#E2E8F0]">触发：列表任意行</div>
+              <!-- Pure UI: ONLY real menu items & shortcuts inside .ctx-menu-card; put all explanations in data-note callout! -->
+              <div id="ctx-card-list" data-note="ctx-list-note" class="audit-target audit-keep ctx-menu-card">
+                <span class="badge-pill badge-keep">留</span>
                 <div class="ctx-menu-row"><span>查看详情</span></div>
-                <div class="ctx-menu-row"><span>复制链接</span></div>
+                <div class="ctx-menu-row"><span>复制链接</span><span class="text-[10px] text-slate-400">Ctrl+C</span></div>
               </div>
             </div>
           </div>
